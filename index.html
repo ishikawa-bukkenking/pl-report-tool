@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>損益計算書 作成ツール</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%231c2b4a%22/%3E%3Crect%20x=%2212%22%20y=%2238%22%20width=%229%22%20height=%2214%22%20rx=%222%22%20fill=%22%23fff%22/%3E%3Crect%20x=%2227%22%20y=%2228%22%20width=%229%22%20height=%2224%22%20rx=%222%22%20fill=%22%23fff%22/%3E%3Crect%20x=%2242%22%20y=%2216%22%20width=%229%22%20height=%2236%22%20rx=%222%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M11%2030%20L26%2020%20L38%2024%20L53%2010%22%20fill=%22none%22%20stroke=%22%232fb59a%22%20stroke-width=%224%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E">
 <script>
 /* Chart.js v4.4.4 (MIT License) - Artifact配布用にインライン埋め込み */
 /**
@@ -212,6 +213,17 @@
   /* 月別件数の入力表は24ヶ月分だと横スクロールが必要になるが、なるべく多くの月が
      スクロールなしで見えるよう、入力画面全体の最大幅を広めに取っている
      （900pxだと1年分も見えないほど狭かったため）。 */
+  .saved-list-head{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .saved-list-head h2{ margin:0; flex:1 1 auto; }
+  .saved-list-head input[type=search]{ padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px; min-width:0; width:220px; max-width:100%; background:var(--surface); color:var(--text); }
+  .saved-list-status{ font-size:13px; color:var(--text-muted); margin:10px 0 0; }
+  .saved-list-scroll{ margin-top:12px; max-height:360px; overflow:auto; border:1px solid var(--border); border-radius:8px; }
+  .saved-list-scroll table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .saved-list-scroll th, .saved-list-scroll td{ padding:9px 12px; text-align:left; border-bottom:1px solid var(--border); }
+  .saved-list-scroll th{ position:sticky; top:0; background:var(--surface-alt); font-size:12.5px; color:var(--text-muted); z-index:1; }
+  .saved-list-scroll tr:last-child td{ border-bottom:none; }
+  .saved-list-scroll a{ color:var(--navy); font-weight:600; text-decoration:none; }
+  .saved-list-scroll a:hover{ text-decoration:underline; }
   .builder-wrap{ max-width:1400px; margin:0 auto; padding:24px; }
   .builder-section{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px 24px; margin-bottom:20px; }
   .builder-section h2{ margin:0 0 4px; font-size:16px; font-weight:700; color:var(--heading); }
@@ -382,11 +394,26 @@
   <div class="header">
     <div class="header-inner">
       <div class="title-main">損益計算書 作成ツール</div>
-      <div class="sub">項目を入力して「レポートを生成する」を押すだけで、ライト／ベーシック／スタンダードの3プラン分の事業計画レポートができあがります。</div>
+      <div class="sub">項目を入力して「レポートを生成する」を押すだけで、選んだプラン分の事業計画レポートができあがります。</div>
     </div>
   </div>
 
   <div class="builder-wrap">
+
+    <div class="builder-section" id="savedListSection">
+      <div class="saved-list-head">
+        <h2>保存済みレポート一覧</h2>
+        <input type="search" id="savedListSearch" placeholder="会社名で絞り込み" aria-label="会社名で絞り込み">
+        <button class="btn-secondary" id="savedListReloadBtn" type="button">一覧を更新</button>
+        <button class="btn-secondary" id="savedListToggleBtn" type="button" aria-expanded="true" aria-controls="savedListContent">一覧を閉じる ▲</button>
+      </div>
+      <div id="savedListContent">
+        <div class="saved-list-status" id="savedListStatus">読み込み中…</div>
+        <div class="saved-list-scroll" id="savedListScroll" hidden>
+          <table><thead><tr><th>会社名</th><th>保存した日付</th><th>レポート</th></tr></thead><tbody id="savedListBody"></tbody></table>
+        </div>
+      </div>
+    </div>
 
     <div class="builder-section company-name-field">
       <h2>1. 宛先の会社名</h2>
@@ -397,7 +424,7 @@
 
     <div class="builder-section">
       <h2>2. 前提条件（単価・粗利率・販管費）</h2>
-      <div class="hint">3プラン共通の前提です。物件王の標準的な数値を初期値として入れているので、必要な項目だけ書き換えてください。</div>
+      <div class="hint">全プラン共通の前提です。物件王の標準的な数値を初期値として入れているので、必要な項目だけ書き換えてください。</div>
       <div class="builder-subhead">反響数</div>
       <div class="hint" style="margin-bottom:12px;">チェックを入れると、レポートのサマリー・前提条件に反響数（見込み客からの問い合わせ件数）の目安を表示します。入力するのは「毎月の反響数」です。開業直後は立ち上がりに時間がかかるため、1〜3ヶ月目は入力した数値の50%、4〜6ヶ月目は80%、7ヶ月目以降（2年目含む）は100%の件数で自動計算します。</div>
       <div class="field-grid" id="inquiryFields" style="margin-bottom:18px; grid-template-columns:minmax(180px,220px);"></div>
@@ -525,7 +552,7 @@ const CATEGORIES = [
   {key:'renovation', label:'リノベーション', countLabel:'リノベーション件数', unitField:'renovation_unit', marginField:'renovation_margin', optional:true},
   {key:'referral', label:'建築紹介', toggleLabel:'建築紹介料', countLabel:'建築紹介件数', unitField:'referral_unit', marginField:null, optional:true},
   {key:'reform_referral', label:'リフォーム紹介', toggleLabel:'リフォーム紹介料', countLabel:'リフォーム紹介件数', unitField:'reform_referral_unit', marginField:null, optional:true, hideWhenAllZero:true},
-  {key:'renovation_referral', label:'リノベーション紹介', toggleLabel:'リノベーション紹介料', countLabel:'リノベーション紹介件数', unitField:'renovation_referral_unit', marginField:null, optional:true, defaultChecked:false, hideWhenAllZero:true},
+  {key:'renovation_referral', label:'リノベーション紹介', toggleLabel:'リノベーション紹介料', countLabel:'リノベーション紹介件数', unitField:'renovation_referral_unit', marginField:null, optional:true, hideWhenAllZero:true},
 ];
 // 実際に集計・表示の対象となるカテゴリ／販管費項目。チェックボックスの状態に応じて
 // computeReportData()の先頭で毎回作り直す（以降、計算・描画の各関数はこちらを参照する）。
@@ -607,13 +634,12 @@ const PLAN_DEFS = [
   // Sプラン：不動産仲介のみのプラン（新築・リフォーム・リノベーションの請負は扱わず、
   // 仲介手数料と、リフォーム紹介料・建築紹介料だけが売上になる）。件数・単価・イニシャル
   // コストの初期値は、株式会社ディライト様向けに作成した損益計算書Excelの入力値を
-  // そのまま反映している。営業担当を置かないため営業給与は計上しない（法定福利費は
-  // 事務サポート給与のみから計算）。ライト・ベーシック・スタンダードと並ぶ4プランの先頭（最も小さいプラン）に置く。
+  // そのまま反映している。営業給与は他のプランと同じく、共通の前提条件のチェックに従う
+  // （Excelは営業給与なしの数値のため、Excelと一致させる場合はチェックを外す）。ライト・ベーシック・スタンダードと並ぶ4プランの先頭（最も小さいプラン）に置く。
   {slug:'s', name:'S',
-    allowedCategories:['brokerage','referral','reform_referral'],
-    autoEnableCategories:['referral','reform_referral'],
-    excludeSga:['sales_salary'],
-    unitDefaults:{brokerage_unit:40, reform_referral_unit:25, referral_unit:75},
+    allowedCategories:['brokerage','referral','reform_referral','renovation_referral'],
+    autoEnableCategories:['referral','reform_referral','renovation_referral'],
+    unitDefaults:{brokerage_unit:40, reform_referral_unit:25, referral_unit:75, renovation_referral_unit:60},
     initialDefaults:{intro:200, annual_fee:165},
     countDefaults:{
       brokerage:   [0,0,2,2,2,2,2,2,2,2,2,2, 3,3,3,3,3,3,3,3,3,3,3,3],
@@ -973,7 +999,7 @@ function buildPlanBuilderUI(){
     // このプランだけで使う。対応するカテゴリのチェックが外れている間は入力欄も隠す。
     const planUnitFieldsHtml = p.unitDefaults ? `
         <div class="builder-subhead">このプラン専用の単価</div>
-        <div class="hint" style="margin-bottom:12px;">共通の前提条件の単価の代わりに、このプランではここで入力した単価を使います。</div>
+        <div class="hint" style="margin-bottom:12px;">このプランの単価の初期値です。「2. 前提条件」の単価を書き換えると、ここも同じ値に更新されます。このプランだけ別の単価にしたい場合は、この欄を直接書き換えてください。</div>
         <div class="field-grid">${Object.keys(p.unitDefaults).map(fid=>{
           const f = SALES_FIELD_DEFS.find(x=>x.id===fid);
           const cat = CATEGORIES.find(c=>c.unitField===fid);
@@ -2029,6 +2055,73 @@ function logToSpreadsheet(data, html, reportKey){
   return true;
 }
 
+// ---- 保存済みレポート一覧（スプレッドシートの内容を読み込んで表示） ----
+// Apps Script側の ?list=1 がJSON（[{company,date,url}, ...]・新しい順）を返す。
+let SAVED_LIST_CACHE = [];
+function renderSavedList(){
+  const body = document.getElementById('savedListBody');
+  const scroll = document.getElementById('savedListScroll');
+  const status = document.getElementById('savedListStatus');
+  if(!body) return;
+  const q = (document.getElementById('savedListSearch').value || '').trim().toLowerCase();
+  const rows = SAVED_LIST_CACHE.filter(r => !q || String(r.company).toLowerCase().includes(q));
+  const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  body.innerHTML = rows.map(r => {
+    const url = /^https:\/\//.test(r.url) ? r.url : '';
+    return `<tr><td>${esc(r.company)}</td><td>${esc(r.date)}</td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">開く ▸</a>` : '—'}</td></tr>`;
+  }).join('');
+  scroll.hidden = rows.length === 0;
+  status.textContent = SAVED_LIST_CACHE.length === 0
+    ? '保存済みのレポートはまだありません。'
+    : (q ? `${SAVED_LIST_CACHE.length}件中 ${rows.length}件を表示` : `${SAVED_LIST_CACHE.length}件`);
+}
+async function loadSavedList(){
+  const status = document.getElementById('savedListStatus');
+  const scroll = document.getElementById('savedListScroll');
+  if(!status) return;
+  if (!SPREADSHEET_WEBAPP_URL || isArtifactSandbox() || typeof fetch !== 'function') {
+    scroll.hidden = true;
+    status.textContent = 'この環境では一覧を表示できません（Railway版・GitHub Pages版・ローカル版でご利用ください）。';
+    return;
+  }
+  status.textContent = '読み込み中…';
+  try {
+    const res = await fetch(SPREADSHEET_WEBAPP_URL + '?list=1', { cache: 'no-store' });
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('bad response');
+    SAVED_LIST_CACHE = data;
+    renderSavedList();
+  } catch (err) {
+    scroll.hidden = true;
+    status.textContent = '一覧を取得できませんでした。Apps Scriptの更新（一覧用の新バージョンのデプロイ）が済んでいるかご確認ください。';
+  }
+}
+(function initSavedList(){
+  const start = () => {
+    const search = document.getElementById('savedListSearch');
+    const btn = document.getElementById('savedListReloadBtn');
+    const toggle = document.getElementById('savedListToggleBtn');
+    const content = document.getElementById('savedListContent');
+    const reloadBtn = btn;
+    const setOpen = (open, remember) => {
+      content.hidden = !open;
+      search.hidden = !open;
+      reloadBtn.hidden = !open;
+      toggle.textContent = open ? '一覧を閉じる ▲' : '一覧を開く ▼';
+      toggle.setAttribute('aria-expanded', String(open));
+      if (remember) { try { localStorage.setItem('savedListOpen', open ? '1' : '0'); } catch (e) {} }
+    };
+    let initialOpen = true;
+    try { initialOpen = localStorage.getItem('savedListOpen') !== '0'; } catch (e) {}
+    setOpen(initialOpen, false);
+    toggle.addEventListener('click', () => setOpen(content.hidden, true));
+    if (search) search.addEventListener('input', renderSavedList);
+    if (btn) btn.addEventListener('click', loadSavedList);
+    loadSavedList();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 // 「HTMLファイルをダウンロード」ボタン：スプレッドシート連携の設定有無に関わらず、
 // 常にレポートをファイルとしてダウンロードする（Artifact版はdownloads capability、
 // それ以外は通常のブラウザダウンロード）。
@@ -2133,6 +2226,21 @@ buildDisplayToggles();
 buildSubsidyToggles();
 buildPlanBuilderUI();
 buildPlanSelector();
+// プラン専用の単価（Sプランの仲介手数料単価など）は、初期値として固定の数値を持つが、
+// 共通の前提条件の単価を書き換えたときは、その値に追従させる（プラン側の欄を直接書き換えれば、
+// そのプランだけ別の単価にもできる。後から操作した方が優先される）。
+PLAN_DEFS.filter(p=>p.unitDefaults).forEach(p=>{
+  Object.keys(p.unitDefaults).forEach(fid=>{
+    const master = document.getElementById(`master_${fid}`);
+    if(!master) return;
+    const sync = ()=>{
+      const planEl = document.getElementById(`plan_${p.slug}_unit_${fid}`);
+      if(planEl && master.value !== '') planEl.value = master.value;
+    };
+    master.addEventListener('input', sync);
+    master.addEventListener('change', sync);
+  });
+});
 // 初期状態でチェックが外れているカテゴリ（リフォーム紹介料など）の入力欄・件数行を隠す
 CATEGORIES.filter(c=>c.optional).forEach(c=>{ const cb = document.getElementById(`cat_enable_${c.key}`); if(cb) setCategoryFieldsVisible(c.key, cb.checked); });
 
